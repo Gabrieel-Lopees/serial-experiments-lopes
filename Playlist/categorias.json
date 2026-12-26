@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "categories": [
+    { "id": "matematica", "name": "Matemática", "color": "#3a86ff" }
+  ],
+  "assignments": {
+    "dO0Vzjf7c7A": ["matematica"]
+  },
+  "hidden": {
+    "mpwIKbl2Yco": { "hidden_at": "2026-12-26T03:30:00.000Z", "reason": null }
+  },
+  "watched": {
+    "vJB7DrLHfFs": { "watched_at": "2026-12-26T03:30:00.000Z" }
+  }
+}

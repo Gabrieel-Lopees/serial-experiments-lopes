@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Assistir Mais Tarde — Inventário &amp; Playlist</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="aero-backdrop" aria-hidden="true"></div>
+
+  <header class="chassis-header">
+    <div class="header-top">
+      <div class="brand-lockup">
+        <!-- Mascote suíno estritamente sem orelhas (SVG inline, sem dependências externas) -->
+        <svg class="mascot-pig" viewBox="0 0 64 64" width="54" height="54" role="img" aria-label="Mascote suíno sem orelhas">
+          <defs>
+            <radialGradient id="pigSkin" cx="38%" cy="30%" r="68%">
+              <stop offset="0%" stop-color="#ffd2dc" />
+              <stop offset="65%" stop-color="#e38fa4" />
+              <stop offset="100%" stop-color="#9e4d64" />
+            </radialGradient>
+            <linearGradient id="snoutGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#ffc3d0" />
+              <stop offset="100%" stop-color="#b85b74" />
+            </linearGradient>
+          </defs>
+          <circle cx="32" cy="34" r="22" fill="url(#pigSkin)" stroke="#4c1f2d" stroke-width="2.5" />
+          <ellipse cx="32" cy="35" rx="18" ry="15" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="1.5" />
+          <circle cx="24" cy="29" r="3.4" fill="#231217" />
+          <circle cx="23" cy="27.8" r="1.2" fill="#ffffff" />
+          <circle cx="40" cy="29" r="3.4" fill="#231217" />
+          <circle cx="39" cy="27.8" r="1.2" fill="#ffffff" />
+          <ellipse cx="32" cy="40" rx="9.5" ry="6.8" fill="url(#snoutGrad)" stroke="#5c2636" stroke-width="2" />
+          <ellipse cx="28.8" cy="40.3" rx="2" ry="2.8" fill="#461b28" />
+          <ellipse cx="35.2" cy="40.3" rx="2" ry="2.8" fill="#461b28" />
+        </svg>
+        <div>
+          <h1 class="embossed-title">Assistir Mais Tarde</h1>
+          <p id="playlistMeta" class="playlist-meta">A carregar inventário...</p>
+        </div>
+      </div>
+
+      <div class="persistence-bar">
+        <button id="btnSaveJson" type="button" class="gloss-btn gloss-blue">Salvar categorias.json</button>
+        <button id="btnImportJson" type="button" class="gloss-btn gloss-silver">Importar categorias.json</button>
+        <input id="fileImportInput" type="file" accept="application/json,.json" hidden />
+        <span id="saveStatus" class="status-led" role="status" aria-live="polite">A aguardar...</span>
+      </div>
+    </div>
+
+    <div id="envNotice" class="env-notice hidden" role="alert"></div>
+
+    <!-- Inventário sempre visível + termómetro de vidro -->
+    <section class="inventory-panel leather-bevel" aria-label="Inventário da playlist">
+      <div class="counters-grid">
+        <div class="counter-cell">
+          <span class="counter-label">Total inventário</span>
+          <strong id="cntTotal" class="counter-value">0</strong>
+        </div>
+        <div class="counter-cell">
+          <span class="counter-label">Visíveis</span>
+          <strong id="cntVisible" class="counter-value">0</strong>
+        </div>
+        <div class="counter-cell">
+          <span class="counter-label">Ocultos</span>
+          <strong id="cntHidden" class="counter-value">0</strong>
+        </div>
+        <div class="counter-cell">
+          <span class="counter-label">Assistidos</span>
+          <strong id="cntWatched" class="counter-value">0</strong>
+        </div>
+        <div class="counter-cell">
+          <span class="counter-label">Sem categoria</span>
+          <strong id="cntUncategorized" class="counter-value">0</strong>
+        </div>
+      </div>
+
+      <div class="thermometer-wrap" title="Proporção de vídeos assistidos em relação ao inventário">
+        <div class="thermometer-label">
+          <span>Progresso de assistidos</span>
+          <span id="watchedPercent">0%</span>
+        </div>
+        <div class="glass-tube">
+          <div id="watchedThermometerFill" class="glass-liquid" style="width: 0%;"></div>
+          <div class="glass-reflection"></div>
+        </div>
+      </div>
+    </section>
+  </header>
+
+  <main class="main-stage">
+    <!-- Vídeo do dia -->
+    <section id="potdSection" class="potd-panel frosted-glass" aria-label="Vídeo do dia">
+      <div class="potd-header">
+        <h2 class="metallic-heading">Vídeo do Dia</h2>
+        <div class="potd-actions">
+          <span id="potdDateLabel" class="badge-inset"></span>
+          <button id="btnSurprisePotd" type="button" class="gloss-btn gloss-amber">Surpreenda-me (S)</button>
+        </div>
+      </div>
+      <div id="potdContent" class="potd-body"></div>
+    </section>
+
+    <!-- Barra de pesquisa, filtros, ordenação e categorias -->
+    <section class="controls-panel brushed-metal" aria-label="Filtros e ordenação">
+      <div class="controls-row">
+        <div class="search-box">
+          <label for="searchInput" class="sr-only">Buscar por título ou canal</label>
+          <input
+            id="searchInput"
+            type="search"
+            class="inset-input"
+            placeholder="Buscar por título ou canal... (atalho: /)"
+            autocomplete="off"
+          />
+          <button id="btnClearFilters" type="button" class="gloss-btn gloss-silver">Limpar (Esc)</button>
+        </div>
+
+        <div class="select-group">
+          <label for="categoryFilter">Categoria</label>
+          <select id="categoryFilter" class="inset-select"></select>
+        </div>
+
+        <div class="select-group">
+          <label for="durationFilter">Duração</label>
+          <select id="durationFilter" class="inset-select">
+            <option value="all">Todas</option>
+            <option value="short">Até 10 min</option>
+            <option value="medium">10–30 min</option>
+            <option value="long">30–60 min</option>
+            <option value="xl">Mais de 1 h</option>
+          </select>
+        </div>
+
+        <div class="select-group">
+          <label for="watchedFilter">Assistidos</label>
+          <select id="watchedFilter" class="inset-select">
+            <option value="all">Todos</option>
+            <option value="unwatched">Só não assistidos</option>
+            <option value="watched">Só assistidos</option>
+          </select>
+        </div>
+
+        <div class="select-group">
+          <label for="sortSelect">Ordenar por</label>
+          <select id="sortSelect" class="inset-select">
+            <option value="position">Posição na playlist</option>
+            <option value="title">Título (A–Z)</option>
+            <option value="duration_asc">Duração (curtos primeiro)</option>
+            <option value="duration_desc">Duração (longos primeiro)</option>
+            <option value="surprise">Surpresa (misturado)</option>
+          </select>
+        </div>
+
+        <label class="switch-label">
+          <input id="showHiddenToggle" type="checkbox" />
+          <span>Mostrar ocultos</span>
+        </label>
+      </div>
+
+      <!-- Gestor de categorias -->
+      <details class="category-manager">
+        <summary class="gloss-summary">Gerir Categorias</summary>
+        <div class="category-manager-body">
+          <form id="createCategoryForm" class="create-cat-form">
+            <input
+              id="newCategoryName"
+              type="text"
+              class="inset-input"
+              placeholder="Nome da nova categoria (ex.: Matemática)"
+              required
+            />
+            <input id="newCategoryColor" type="color" value="#3a86ff" title="Cor da categoria" />
+            <button type="submit" class="gloss-btn gloss-green">Criar categoria</button>
+          </form>
+          <div id="categoryList" class="category-chips-list"></div>
+        </div>
+      </details>
+    </section>
+
+    <!-- Barra de seleção múltipla -->
+    <section id="bulkBar" class="bulk-bar hidden" aria-label="Ações em lote">
+      <div class="bulk-info">
+        <strong id="bulkCount">0</strong> selecionados
+        <button id="btnBulkClear" type="button" class="gloss-btn gloss-silver btn-sm">Desmarcar</button>
+      </div>
+      <div class="bulk-actions">
+        <select id="bulkCategorySelect" class="inset-select"></select>
+        <button id="btnBulkAssign" type="button" class="gloss-btn gloss-blue btn-sm">Atribuir categoria</button>
+        <button id="btnBulkHide" type="button" class="gloss-btn gloss-crimson btn-sm">Ocultar selecionados</button>
+      </div>
+    </section>
+
+    <!-- Grade de vídeos -->
+    <section aria-label="Vídeos da playlist">
+      <div id="resultsSummary" class="results-summary"></div>
+      <div id="videoGrid" class="video-grid"></div>
+      <div class="pagination-controls">
+        <button id="btnLoadMore" type="button" class="gloss-btn gloss-blue hidden">Mostrar mais vídeos</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Toast de desfazer ocultação -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="app.js"></script>
+</body>
+</html>
